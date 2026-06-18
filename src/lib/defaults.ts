@@ -51,6 +51,12 @@ export const featuresDefaults = [
     emoji: '⚡️',
     span: 'normal',
   },
+  {
+    title: 'Reads any language',
+    description: 'Summarize a video in one language and read the gist in yours.',
+    emoji: '🌍',
+    span: 'normal',
+  },
 ]
 
 export const howItWorksDefaults = {

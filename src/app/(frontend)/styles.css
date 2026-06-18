@@ -14,6 +14,7 @@
   --radius: 22px;
   --radius-lg: 32px;
   --maxw: 1120px;
+  --nav-h: 73px;
   --font-display: var(--font-display), system-ui, sans-serif;
   --font-body: var(--font-body), system-ui, sans-serif;
 }
@@ -34,6 +35,7 @@ body {
   font-size: 18px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
 }
 
 h1, h2, h3, h4 {
@@ -96,6 +98,12 @@ a {
   position: sticky;
   top: 0;
   z-index: 50;
+  width: 100%;
+  background: rgba(255, 247, 237, 0.8);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+.nav__inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -103,9 +111,6 @@ a {
   max-width: var(--maxw);
   margin: 0 auto;
   padding: 1rem 1.5rem;
-  background: rgba(255, 247, 237, 0.8);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border);
 }
 .nav__brand {
   display: inline-flex;
@@ -133,7 +138,13 @@ a {
   position: relative;
   overflow: hidden;
   text-align: center;
-  padding: 5rem 1.5rem 4rem;
+  padding: 3rem 1.5rem;
+  min-height: calc(100dvh - var(--nav-h));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid var(--border);
 }
 .hero__inner {
   position: relative;
@@ -354,6 +365,144 @@ a {
   padding: 0.1rem 0.5rem;
   border-radius: 8px;
   font-size: 0.85rem;
+}
+
+/* Two-column demo layout + glossy cover */
+.demo {
+  position: relative;
+}
+.demo::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 100vw;
+  border-bottom: 1px solid var(--border);
+}
+/* Demo (520px) + gap (40px) + cover (400px) form a centered pair, top-aligned.
+   The demo sits left-of-center via translateX; on submit it slides to center
+   (translateX 0) while the cover slides off-screen to the right. */
+.demo__layout {
+  position: relative;
+  min-height: 440px;
+}
+.demo__left {
+  width: 520px;
+  max-width: 100%;
+  margin: 0 auto;
+  text-align: left;
+  transform: translateX(-220px);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.demo__left .section__lead {
+  margin-left: 0;
+}
+.demo__left .demo__form {
+  margin-left: 0;
+  margin-right: 0;
+  justify-content: flex-start;
+}
+.demo__left .demo__result {
+  margin-left: 0;
+}
+.demo__left--center {
+  transform: translateX(0);
+  text-align: center;
+}
+.demo__left--center .section__lead,
+.demo__left--center .demo__form,
+.demo__left--center .demo__result {
+  margin-left: auto;
+  margin-right: auto;
+}
+.demo__left--center .demo__form {
+  justify-content: center;
+}
+.demo__right {
+  position: absolute;
+  top: 0;
+  left: calc(50% + 80px);
+  width: 400px;
+}
+.demo__cover {
+  position: relative;
+  border-radius: var(--radius-lg);
+  padding: 1.3rem;
+  background: linear-gradient(160deg, #ffffff 0%, #ffe9d6 100%);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  transform: perspective(1100px) rotateY(-7deg) rotateX(3deg);
+}
+.demo__cover-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 42%);
+  pointer-events: none;
+}
+.demo__cover-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+.demo__cover-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(43, 33, 24, 0.18);
+}
+.demo__cover-label {
+  margin-left: 0.5rem;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+.demo__thumbs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+  position: relative;
+}
+.thumb__img {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow-sm);
+}
+.thumb__play {
+  color: #fff;
+  font-size: 1rem;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(2px);
+}
+.thumb__time {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.08rem 0.34rem;
+  border-radius: 6px;
+}
+.thumb__title {
+  margin: 0.45rem 0 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--ink);
+  line-height: 1.2;
 }
 
 /* ---------- Bento features ---------- */
@@ -729,6 +878,36 @@ a {
   }
   .bento__card--wide {
     grid-column: span 1;
+  }
+}
+
+/* Stack the demo below ~1040px, where the two-column pair no longer fits. */
+@media (max-width: 1040px) {
+  .demo__layout {
+    min-height: 0;
+  }
+  .demo__left {
+    width: 100%;
+    transform: none;
+    text-align: center;
+  }
+  .demo__left .section__lead,
+  .demo__left .demo__form {
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .demo__left .demo__form {
+    justify-content: center;
+  }
+  .demo__right {
+    position: static;
+    left: auto;
+    width: 100%;
+    max-width: 420px;
+    margin: 1.6rem auto 0;
+  }
+  .demo__cover {
+    transform: none;
   }
 }
 

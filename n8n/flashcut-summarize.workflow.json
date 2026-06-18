@@ -1,5 +1,5 @@
 {
-  "name": "FlashCut — Summarize Video",
+  "name": "FlashCut — Summarize Video (transcript + qwen/Ollama)",
   "nodes": [
     {
       "parameters": {
@@ -18,50 +18,48 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "https://YOUR-TRANSCRIPT-API.example.com/transcript",
+        "url": "https://api.supadata.ai/v1/youtube/transcript",
         "sendQuery": true,
         "queryParameters": {
           "parameters": [
-            { "name": "url", "value": "={{ $json.body.url }}" }
+            { "name": "url", "value": "={{ $json.body.url }}" },
+            { "name": "text", "value": "true" }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "x-api-key", "value": "YOUR_SUPADATA_API_KEY" }
           ]
         },
         "options": {}
       },
       "id": "transcript",
-      "name": "Get Transcript",
+      "name": "Get Transcript (Supadata)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [200, 300],
-      "notes": "Replace with your transcript provider. It must return the video's transcript text. Many YouTube-transcript APIs accept the video URL and return { text } or an array of caption segments."
+      "notes": "Free tier at supadata.ai. Replace YOUR_SUPADATA_API_KEY with your key. Returns { content: '<full transcript text>', lang, ... } because text=true. To use yt-dlp or another provider instead, swap this node for one that outputs the transcript text."
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "https://api.anthropic.com/v1/messages",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            { "name": "anthropic-version", "value": "2023-06-01" },
-            { "name": "content-type", "value": "application/json" }
-          ]
-        },
+        "url": "http://127.0.0.1:11434/api/chat",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({\n  model: 'claude-sonnet-4-6',\n  max_tokens: 1024,\n  messages: [\n    {\n      role: 'user',\n      content: 'You are FlashCut, a video summarizer. Using the transcript below, return ONLY valid minified JSON of the shape {\"title\": string, \"summary\": string (3-4 sentences), \"chapters\": [{\"time\": \"mm:ss\", \"title\": string}]}. Do not wrap it in markdown.\\n\\nTRANSCRIPT:\\n' + ($json.text || JSON.stringify($json)).slice(0, 12000)\n    }\n  ]\n}) }}",
-        "options": {}
+        "jsonBody": "={{ JSON.stringify({\n  model: 'qwen2.5:3b',\n  stream: false,\n  format: 'json',\n  options: { num_ctx: 8192, temperature: 0.3 },\n  messages: [\n    {\n      role: 'user',\n      content: 'You are FlashCut, a video summarizer. Summarize the transcript below. Return ONLY valid JSON of the shape {\"title\": string (a short title for the video), \"summary\": string (4-5 sentences capturing the key points), \"chapters\": [{\"time\": \"mm:ss\", \"title\": string}] with 3-5 of the most important moments; if you cannot infer a timestamp, use \"\"}. Output JSON only, no other text.\\n\\nTRANSCRIPT:\\n' + String($json.content || $json.text || '').slice(0, 9000)\n    }\n  ]\n}) }}",
+        "options": { "timeout": 90000 }
       },
-      "id": "claude",
-      "name": "Summarize with Claude",
+      "id": "qwen",
+      "name": "Summarize (qwen via Ollama)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [440, 300],
-      "notes": "Add an HTTP Header Auth credential with header name 'x-api-key' and your Anthropic API key as the value."
+      "notes": "Calls local Ollama. Use 127.0.0.1 (not localhost) to force IPv4. format:'json' guarantees valid JSON. Transcript is truncated to ~9000 chars to fit num_ctx 8192."
     },
     {
       "parameters": {
-        "jsCode": "// Claude returns { content: [{ type: 'text', text: '<json>' }] }\nconst raw = $json?.content?.[0]?.text ?? '{}';\nlet parsed;\ntry {\n  parsed = JSON.parse(raw);\n} catch (e) {\n  // Strip accidental markdown fences and retry\n  const cleaned = raw.replace(/```json|```/g, '').trim();\n  parsed = JSON.parse(cleaned);\n}\nreturn [{ json: {\n  title: parsed.title ?? null,\n  summary: parsed.summary ?? 'No summary returned.',\n  chapters: Array.isArray(parsed.chapters) ? parsed.chapters : []\n} }];"
+        "jsCode": "// Ollama /api/chat returns { message: { content: '<json string>' } }\nconst raw = $json?.message?.content ?? '{}';\nlet parsed;\ntry {\n  parsed = JSON.parse(raw);\n} catch (e) {\n  const cleaned = String(raw).replace(/```json|```/g, '').trim();\n  parsed = JSON.parse(cleaned);\n}\nreturn [{ json: {\n  title: parsed.title ?? null,\n  summary: parsed.summary ?? 'No summary returned.',\n  chapters: Array.isArray(parsed.chapters) ? parsed.chapters.filter(c => c && c.title) : []\n} }];"
       },
       "id": "parse",
       "name": "Parse JSON",
@@ -84,12 +82,12 @@
   ],
   "connections": {
     "Webhook (from FlashCut)": {
-      "main": [[{ "node": "Get Transcript", "type": "main", "index": 0 }]]
+      "main": [[{ "node": "Get Transcript (Supadata)", "type": "main", "index": 0 }]]
     },
-    "Get Transcript": {
-      "main": [[{ "node": "Summarize with Claude", "type": "main", "index": 0 }]]
+    "Get Transcript (Supadata)": {
+      "main": [[{ "node": "Summarize (qwen via Ollama)", "type": "main", "index": 0 }]]
     },
-    "Summarize with Claude": {
+    "Summarize (qwen via Ollama)": {
       "main": [[{ "node": "Parse JSON", "type": "main", "index": 0 }]]
     },
     "Parse JSON": {
